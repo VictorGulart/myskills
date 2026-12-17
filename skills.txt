@@ -16,6 +16,7 @@ e2e-debugger               npx      voidmatcha/e2e-skills
 e2e-reviewer               npx      voidmatcha/e2e-skills
 playwright-test-generator  npx      voidmatcha/e2e-skills
 before-and-after           npx      vercel-labs/before-and-after
+caught-on-cam              vendor   pr-receipts/skills/caught-on-cam
 
 [design]
 impeccable                 plugin   impeccable@impeccable                 pbakaus/impeccable
