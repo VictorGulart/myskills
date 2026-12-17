@@ -41,15 +41,13 @@ node $QA test  .qa-proof/rename.mjs --url http://localhost:8000
 node $QA proof .qa-proof/rename.mjs --base main --serve "npm run dev -- --port {port}"
 ```
 
-A scenario has steps, which must work on both versions, and checks, which fail before the fix and pass after it:
+A scenario has steps, which must work on both versions, and checks, which fail before the fix and pass after it. Their names become the video's captions, shown just before each action:
 
 ```js
 export default async ({ page, step, check, expect }) => {
-  await step('Rename the student', async () => {
-    await page.goto('/students/1/')
-    await page.getByLabel('Name').fill('Ana Souza')
-    await page.getByRole('button', { name: 'Save' }).click()
-  })
+  await step('Open the student', () => page.goto('/students/1/'))
+  await step('Change her name to Ana Souza', () => page.getByLabel('Name').fill('Ana Souza'))
+  await step('Save', () => page.getByRole('button', { name: 'Save' }).click())
   await check('The new name is kept', () =>
     expect(page.getByLabel('Name')).toHaveValue('Ana Souza'))
 }

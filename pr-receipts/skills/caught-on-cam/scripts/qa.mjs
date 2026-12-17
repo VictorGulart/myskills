@@ -58,7 +58,7 @@ const [W, H] = (opt.size ?? '1280x720').split('x').map(Number)
 if (!(W > 0 && H > 0)) die('--size must look like 1280x720')
 
 // Caption and cursor live in a closed shadow root, so the scenario's locators never match them.
-function overlay() {
+function overlay(badge) {
   if (window !== window.top) return
   let host, ui
   const mount = () => {
@@ -83,10 +83,15 @@ function overlay() {
   addEventListener('pointermove', (e) => { mount(); ui.cur.style.left = e.clientX + 'px'; ui.cur.style.top = e.clientY + 'px' }, true)
   addEventListener('pointerdown', () => { if (ui) ui.cur.style.width = ui.cur.style.height = '34px' }, true)
   addEventListener('pointerup', () => setTimeout(() => { if (ui) ui.cur.style.width = ui.cur.style.height = '20px' }, 180), true)
-  window.__qaShow = ({ badge, text, state }) => {
+  const label = () => {
     mount()
+    if (ui && badge) { ui.badge.textContent = badge; ui.badge.style.display = 'block'; ui.badge.style.background = badge === 'BEFORE' ? '#b45309' : '#1d4ed8' }
+  }
+  // Label every page as soon as it exists, so the video's first frame already has it.
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', label, true); else label()
+  window.__qaShow = ({ text, state }) => {
+    label()
     if (!ui) return
-    if (badge) { ui.badge.textContent = badge; ui.badge.style.display = 'block'; ui.badge.style.background = badge === 'BEFORE' ? '#b45309' : '#1d4ed8' }
     if (text) { ui.text.textContent = text; ui.text.style.display = 'block'; ui.text.style.background = { ok: '#15803d', bad: '#b91c1c' }[state] ?? 'rgba(17,24,39,.92)' }
   }
 }
@@ -112,25 +117,33 @@ async function run(pw, file, url, { video, badge } = {}) {
     }
     ctx = await browser.newContext({ ...ctxOpt, ...(video && { recordVideo: { dir: video, size: { width: W, height: H } } }) })
     ctx.setDefaultTimeout(10000)
-    if (video) await ctx.addInitScript(overlay)
+    if (video) await ctx.addInitScript(overlay, badge)
     const started = Date.now()
     const page = await ctx.newPage()
     page.once('load', () => { res.trim = (Date.now() - started) / 1000 })
     page.on('pageerror', (e) => res.noise.push('js: ' + short(e)))
     page.on('response', (r) => r.status() >= 500 && res.noise.push(`http ${r.status()}: ${new URL(r.url()).pathname}`))
-    const show = async (text, state) => {
-      if (!video) return
-      await page.evaluate((a) => window.__qaShow?.(a), { badge, text, state }).catch(() => {})
+    let caption = null
+    const paint = () => page.evaluate((a) => window.__qaShow?.(a), caption).catch(() => {})
+    const show = async (text, state) => { if (video) { caption = { text, state }; await paint() } }
+    if (video) page.on('domcontentloaded', () => { if (caption) paint() }) // captions survive page changes
+    // Announce, let the viewer read, then act.
+    const read = () => page.waitForTimeout(Math.min(2400, Math.max(1100, (caption?.text.length ?? 0) * 45)))
+    if (video) {
+      const goto = page.goto.bind(page)
+      let first = true
+      page.goto = async (...a) => { const r = await goto(...a); if (first) { first = false; await read() } return r }
     }
     const stop = Symbol('stop')
     const act = (isCheck) => async (name, fn) => {
       await show(name)
+      if (video && page.url() !== 'about:blank') await read() // before the first page there is nothing to see yet
       try {
         await fn()
         if (isCheck) res.checks++
         res.log.push(`ok   ${name}`)
         await show((isCheck ? '✓ ' : '') + name, isCheck ? 'ok' : undefined)
-        if (video) await page.waitForTimeout(isCheck ? 900 : 300)
+        if (video) await page.waitForTimeout(isCheck ? 1100 : 700)
       } catch (e) {
         if (e === stop) throw e
         const shot = path.join(outDir(file), `fail-${badge?.toLowerCase() ?? 'test'}-${res.failed.length + 1}.png`)
