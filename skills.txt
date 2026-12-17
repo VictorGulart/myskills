@@ -1,0 +1,35 @@
+# Claude Code skills, by category. Source of truth for ./install.sh.
+# Format: name  method  source  [marketplace-repo]
+#   plugin  source = plugin@marketplace, 4th col = marketplace GitHub repo ("-" if built-in)
+#   npx     source = GitHub repo for `npx skills add`
+#   git     source = git URL cloned into ~/.claude/skills/<name>
+#   vendor  source = folder in this repo, copied into ~/.claude/skills/<name>
+#   graphify  installed via `uv tool install graphifyy`
+
+[workflow]
+caveman                    plugin   caveman@caveman                       JuliusBrussee/caveman
+ponytail                   plugin   ponytail@ponytail                     DietrichGebert/ponytail
+find-skills                npx      vercel-labs/skills
+
+[testing]
+e2e-debugger               npx      voidmatcha/e2e-skills
+e2e-reviewer               npx      voidmatcha/e2e-skills
+playwright-test-generator  npx      voidmatcha/e2e-skills
+before-and-after           npx      vercel-labs/before-and-after
+
+[design]
+impeccable                 plugin   impeccable@impeccable                 pbakaus/impeccable
+
+[pixel-art]
+codixel                    git      https://github.com/mankidev/codixel
+pixel-art-professional     vendor   vendor/pixel-art-professional
+
+[code-intel]
+graphify                   graphify graphifyy
+swift-lsp                  plugin   swift-lsp@claude-plugins-official     -
+pyright-lsp                plugin   pyright-lsp@claude-plugins-official   -
+clangd-lsp                 plugin   clangd-lsp@claude-plugins-official    -
+
+[integrations]
+stripe                     plugin   stripe@anthropic-plugin-directory     -
+typesafe                   plugin   typesafe@typesafe-ai                  typesafe-ai/skills
